@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>FIFA Agent Academy</title>
+<style>
+:root{--bg:#0b1220;--card:#131c30;--card2:#1a2540;--line:#26345a;--tx:#e8edf7;--mut:#93a0bd;--acc:#4f8cff;--ok:#2fbf71;--ko:#ef5a5a;--warn:#f0b429}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#app{max-width:860px;margin:0 auto;padding:14px 14px 90px}
+h1{font-size:1.35rem;margin:.2rem 0 .6rem}h2{font-size:1.1rem;margin:1.2rem 0 .5rem}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.logo{width:36px;height:36px;border-radius:9px;background:var(--acc);display:grid;place-items:center;font-weight:800}
+.brand{font-weight:700}.sub{color:var(--mut);font-size:.85rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat{background:var(--card2);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:1.5rem}.stat span{color:var(--mut);font-size:.8rem}
+button,.btn{font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left}
+button:hover{border-color:var(--acc)}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;text-align:center}
+.menu{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.menu button b{display:block}.menu button span{color:var(--mut);font-size:.85rem}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tag{font-size:.72rem;padding:2px 8px;border-radius:99px;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
+.tag.m{color:var(--warn);border-color:var(--warn)}
+.q{font-size:1.08rem;font-weight:600;margin:6px 0 12px}
+.opt{display:flex;gap:10px;align-items:flex-start;width:100%;margin:8px 0;padding:12px}
+.opt .l{flex:0 0 26px;height:26px;border-radius:7px;background:var(--line);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.opt.sel{border-color:var(--acc);background:#16264a}.opt.sel .l{background:var(--acc)}
+.opt.good{border-color:var(--ok);background:#12301f}.opt.good .l{background:var(--ok)}
+.opt.bad{border-color:var(--ko);background:#34171b}.opt.bad .l{background:var(--ko)}
+.opt.miss{border-color:var(--ok);border-style:dashed}
+.fb{border-left:4px solid var(--ok);padding:10px 12px;background:var(--card2);border-radius:8px;margin-top:12px}
+.fb.ko{border-color:var(--ko)}.fb h3{margin:0 0 4px;font-size:1rem}
+.fb p{margin:.3rem 0}.small{color:var(--mut);font-size:.85rem}
+.bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sp{flex:1}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#0b1220ee;backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.nav .in{max-width:860px;margin:0 auto;display:flex;gap:10px}.nav button{flex:1;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:6px 10px;border-radius:99px;font-size:.85rem}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.qnum{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px}
+.qnum button{padding:6px 0;text-align:center;font-size:.85rem}
+.qnum .done{background:#16264a;border-color:var(--acc)}.qnum .cur{outline:2px solid var(--warn)}.qnum .flag{border-color:var(--warn)}
+.score{font-size:2.4rem;font-weight:800}.pass{color:var(--ok)}.fail{color:var(--ko)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+select{font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px}
+.fc{min-height:150px}
+@media(min-width:700px){#app{padding-top:24px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+
+const APP_VERSION="0.3";
+const KEY="faa_progress_v1";
+let BANK=[];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// ---------- stockage ----------
+let store={prog:{},exams:[],fav:{}};
+try{const r=localStorage.getItem(KEY);if(r)store=Object.assign(store,JSON.parse(r));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+const DAYS=[0,1,2,4,8,16];
+function record(q,ok){
+  const p=store.prog[q.id]||{box:0,seen:0,ok:0,ko:0,due:0,last:null};
+  p.seen++;p.last=ok;if(ok){p.ok++;p.box=Math.min(5,p.box+1);}else{p.ko++;p.box=0;}
+  p.due=Date.now()+DAYS[p.box]*864e5;store.prog[q.id]=p;save();
+}
+const exact=(sel,q)=>sel.length===q.answers.length&&q.answers.every(a=>sel.includes(a));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const themes=()=>{const m=new Map();BANK.forEach(q=>m.set(q.theme,q.themeLabel));return [...m].sort((a,b)=>a[0]-b[0]);};
+// ---------- état de session ----------
+let S=null; // {mode,list,i,sel:{},valid:{},flags:{},start,limit,title}
+let filt={themes:new Set(),levels:new Set(),n:10};
+let timer=null;
+function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
+// ---------- vues ----------
+function head(back){return `<div class="top">${back?'<button onclick="home()" aria-label="Retour">←</button>':''}<div class="logo">FA</div><div><div class="brand">FIFA Agent Academy</div><div class="sub">Révision pour l'examen d'agent · supports de janvier 2026</div></div></div>`;}
+function stats(){
+  const ids=Object.keys(store.prog);let seen=0,ok=0;ids.forEach(i=>{seen+=store.prog[i].seen;ok+=store.prog[i].ok;});
+  const rate=seen?Math.round(100*ok/seen):0;
+  const due=BANK.filter(q=>{const p=store.prog[q.id];return p&&p.due<=Date.now()&&p.box<5;}).length;
+  const wrong=BANK.filter(q=>{const p=store.prog[q.id];return p&&p.last===false;}).length;
+  return {seen,rate,due,wrong,mastered:BANK.filter(q=>(store.prog[q.id]||{}).box>=4).length};
+}
+function home(){
+  stopTimer();S=null;const st=stats();
+  const best=store.exams.length?Math.max(...store.exams.map(e=>e.pct)):null;
+  $('#app').innerHTML=head(false)+`
+  <div class="grid">
+   <div class="stat"><b>${BANK.length}</b><span>questions</span></div>
+   <div class="stat"><b>${st.seen}</b><span>réponses données</span></div>
+   <div class="stat"><b>${st.rate}%</b><span>réussite globale</span></div>
+   <div class="stat"><b>${best===null?'–':best+'%'}</b><span>meilleur examen blanc</span></div>
+  </div>
+  <h2>Réviser</h2>
+  <div class="menu">
+   <button onclick="setup('learn')"><b>📚 Mode apprentissage</b><span>Question par question, correction immédiate.</span></button>
+   <button onclick="setup('flash')"><b>🃏 Flashcards</b><span>Réfléchis, retourne la carte, auto-évalue-toi.</span></button>
+   <button onclick="startReview()"><b>🔁 À réviser (${st.due})</b><span>Répétition espacée : questions échues ou ratées.</span></button>
+   <button onclick="startWrong()"><b>❌ Mes erreurs (${st.wrong})</b><span>Dernière réponse fausse.</span></button>
+   <button onclick="startExam()"><b>⏱️ Examen blanc aléatoire</b><span>20 questions, 60 minutes, seuil de 75 %.</span></button>
+   <button onclick="ebMenu()"><b>📝 Examens blancs du dossier (1 à 5)</b><span>Les 5 examens fixes du document PDF, mêmes questions.</span></button>
+   <button onclick="stats_view()"><b>📊 Progression</b><span>Par thème, historique des examens, sauvegarde.</span></button>
+  </div>
+  <div class="card small">Les questions sont des créations originales fondées sur le matériel de janvier 2026 ; elles ne sont <b>pas</b> des questions officielles de la FIFA. Les dispositions suspendues par la circulaire 1873 ne sont pas évaluées. ${st.mastered} question(s) maîtrisée(s).</div>`;
+}
+function chipsHtml(){
+  const th=themes().map(([k,l])=>`<button class="chip ${filt.themes.has(k)?'on':''}" onclick="tog('themes',${k})">${esc(l)}</button>`).join('');
+  const lv=[[1,'Facile'],[2,'Intermédiaire'],[3,'Difficile'],[4,'Expert']].map(([k,l])=>`<button class="chip ${filt.levels.has(k)?'on':''}" onclick="tog('levels',${k})">${l}</button>`).join('');
+  return `<h2>Thématiques <span class="small">(aucune sélection = toutes)</span></h2><div class="chips">${th}</div><h2>Niveau</h2><div class="chips">${lv}</div>`;
+}
+let setupMode='learn';
+function setup(mode){setupMode=mode;renderSetup();}
+function tog(k,v){filt[k].has(v)?filt[k].delete(v):filt[k].add(v);renderSetup();}
+function pool(){return BANK.filter(q=>(!filt.themes.size||filt.themes.has(q.theme))&&(!filt.levels.size||filt.levels.has(q.level)));}
+function renderSetup(){
+  const n=pool().length;
+  $('#app').innerHTML=head(true)+`<h1>${setupMode==='flash'?'Flashcards':'Mode apprentissage'}</h1>`+chipsHtml()+
+   `<h2>Nombre de questions</h2><select onchange="filt.n=+this.value">${[5,10,20,50,999].map(x=>`<option value="${x}" ${filt.n===x?'selected':''}>${x===999?'Toutes':x}</option>`).join('')}</select>
+    <div class="card small">${n} question(s) disponible(s) avec ces filtres.</div>
+    <button class="pri" style="width:100%" onclick="startSession()" ${n?'':'disabled'}>Commencer</button>`;
+}
+function begin(mode,list,title,limit){
+  if(!list.length){alert('Aucune question dans cette sélection.');return;}
+  S={mode,list,i:0,sel:{},valid:{},flags:{},start:Date.now(),limit:limit||0,title,reveal:false,done:false};
+  renderQ();
+}
+function startSession(){begin(setupMode,shuffle(pool()).slice(0,filt.n),setupMode==='flash'?'Flashcards':'Apprentissage');}
+function startReview(){
+  const l=BANK.filter(q=>{const p=store.prog[q.id];return p&&p.due<=Date.now()&&p.box<5;}).sort((a,b)=>store.prog[a.id].box-store.prog[b.id].box);
+  const fresh=shuffle(BANK.filter(q=>!store.prog[q.id])).slice(0,Math.max(0,10-l.length));
+  begin('learn',l.concat(fresh).slice(0,20),'À réviser (répétition espacée)');
+}
+function startWrong(){begin('learn',shuffle(BANK.filter(q=>(store.prog[q.id]||{}).last===false)),'Mes erreurs');}
+function ebMenu(){
+  const nums=[...new Set(BANK.filter(q=>q.eb).map(q=>q.eb))].sort();
+  const done=n=>store.exams.filter(e=>e.eb===n).map(e=>e.pct);
+  $('#app').innerHTML=head(true)+`<h1>Examens blancs du dossier</h1><div class="card small">Chaque examen reprend les 20 questions du même numéro dans le document PDF « Banque de QCM et examens blancs ». 60 minutes, seuil de 75 %.</div><div class="menu">`+nums.map(n=>{const d=done(n);return `<button onclick="startExam(${n})"><b>Examen blanc n°${n}</b><span>${d.length?'Meilleur score : '+Math.max(...d)+' % ('+d.length+' tentative(s))':'Pas encore tenté.'}</span></button>`;}).join('')+`</div>`;
+}
+function startExam(eb){
+  let list;
+  if(eb){list=BANK.filter(q=>q.eb===eb).sort((a,b)=>a.ebpos-b.ebpos);}
+  else list=shuffle(BANK).slice(0,Math.min(20,BANK.length));
+  stopTimer();begin('exam',list,eb?('Examen blanc n°'+eb):'Examen blanc',60*60*1000);if(S)S.eb=eb||0;
+  if(S){timer=setInterval(tick,1000);tick();}
+}
+function tick(){
+  if(!S||S.mode!=='exam'||S.done){stopTimer();return;}
+  const left=S.limit-(Date.now()-S.start);const el=$('#tm');
+  if(left<=0){finishExam();return;}
+  if(el){const m=Math.floor(left/60000),s=Math.floor(left%60000/1000);el.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+}
+function qHtml(q,idx,locked){
+  const sel=S.sel[q.id]||[];const mode=S.mode;
+  const opts=q.options.map((o,k)=>{
+    let c='opt';
+    if(locked){const g=q.answers.includes(k),s=sel.includes(k);c+=g&&s?' good':(!g&&s?' bad':(g?' miss':''));}
+    else if(sel.includes(k))c+=' sel';
+    return `<button class="${c}" ${locked?'disabled':''} onclick="pick('${q.id}',${k})"><span class="l">${'ABCD'[k]}</span><span>${esc(o)}</span></button>`;
+  }).join('');
+  return `<div class="tags"><span class="tag">${esc(q.themeLabel)}</span><span class="tag">${q.levelLabel}</span>${(mode!=='exam'&&q.multi)?'<span class="tag m">Plusieurs bonnes réponses</span>':''}${mode==='exam'?'<span class="tag m">Une ou plusieurs bonnes réponses</span>':''}</div><div class="q">${esc(q.q)}</div>${opts}`;
+}
+function expl(q){
+  let h=`<p>${esc(q.why)}</p>`;
+  if(q.wrongMap&&Object.keys(q.wrongMap).length)h+=`<p class="small"><b>Pourquoi les autres sont fausses :</b><br>${Object.entries(q.wrongMap).sort().map(([k,v])=>`<b>${k}</b> : ${esc(v)}`).join('<br>')}</p>`;
+  else if(q.wrong)h+=`<p class="small"><b>Pourquoi les autres sont fausses :</b> ${esc(q.wrong)}</p>`;
+  if(q.ref)h+=`<p class="small"><b>Référence :</b> ${esc(q.ref)}</p>`;
+  if(q.notion)h+=`<p class="small"><b>Notion clé :</b> ${esc(q.notion)}${q.trap?` · <b>Piège :</b> ${esc(q.trap)}`:''}</p>`;
+  return h;
+}
+function fbHtml(q){
+  const ok=exact(S.sel[q.id]||[],q);
+  const good=q.answers.map(a=>'ABCD'[a]).join(', ');
+  return `<div class="fb ${ok?'':'ko'}"><h3>${ok?'✅ Correct':'❌ Incorrect'} — bonne(s) réponse(s) : ${good}</h3>${expl(q)}<p class="small">${ok?'':'La réponse n\'est comptée juste que si la combinaison est exacte. '}Question ${q.id}</p></div>`;
+}
+function renderQ(){
+  const q=S.list[S.i],tot=S.list.length,mode=S.mode;
+  let h=head(true)+`<div class="row"><b>${esc(S.title)}</b><span class="sp"></span>${mode==='exam'?'<b id="tm"></b>':''}<span class="small">${S.i+1} / ${tot}</span></div><div class="bar"><i style="width:${100*(S.i+1)/tot}%"></i></div><div class="card ${mode==='flash'?'fc':''}">`;
+  let nav='';
+  if(mode==='flash'){
+    if(!S.reveal){h+=`<div class="tags"><span class="tag">${esc(q.themeLabel)}</span><span class="tag">${q.levelLabel}</span></div><div class="q">${esc(q.q)}</div>`+q.options.map((o,k)=>`<div class="opt" style="border:1px solid var(--line);border-radius:12px"><span class="l">${'ABCD'[k]}</span><span>${esc(o)}</span></div>`).join('')+`</div>`;
+      nav=`<button class="pri" onclick="S.reveal=true;renderQ()">Retourner la carte</button>`;}
+    else{S.sel[q.id]=q.answers;h+=qHtml(q,S.i,true)+`<div class="fb"><h3>Bonne(s) réponse(s) : ${q.answers.map(a=>'ABCD'[a]).join(', ')}</h3>${expl(q)}</div></div>`;
+      nav=`<button onclick="flashRes(false)">😕 À revoir</button><button class="pri" onclick="flashRes(true)">👍 Je savais</button>`;}
+  }else if(mode==='exam'){
+    h+=qHtml(q,S.i,false)+`</div><h2>Navigation</h2><div class="qnum">${S.list.map((x,k)=>`<button class="${(S.sel[x.id]||[]).length?'done':''} ${k===S.i?'cur':''} ${S.flags[x.id]?'flag':''}" onclick="S.i=${k};renderQ()">${k+1}</button>`).join('')}</div>`;
+    nav=`<button onclick="S.i=Math.max(0,S.i-1);renderQ()">←</button><button onclick="S.flags['${q.id}']=!S.flags['${q.id}'];renderQ()">${S.flags[q.id]?'🚩 Retirer':'🚩 Marquer'}</button>${S.i<tot-1?'<button class="pri" onclick="S.i++;renderQ()">Suivante →</button>':'<button class="pri" onclick="confirmFinish()">Terminer</button>'}`;
+  }else{
+    const locked=!!S.valid[q.id];
+    h+=qHtml(q,S.i,locked)+(locked?fbHtml(q):'')+`</div>`;
+    nav=locked?(S.i<tot-1?`<button class="pri" onclick="S.i++;renderQ()">Suivante →</button>`:`<button class="pri" onclick="endLearn()">Voir le bilan</button>`):`<button class="pri" onclick="validate()">Valider</button>`;
+  }
+  $('#app').innerHTML=h+`<div class="nav"><div class="in">${nav}</div></div>`;
+  if(mode==='exam')tick();
+  window.scrollTo(0,0);
+}
+function pick(id,k){
+  const q=S.list[S.i];if(S.valid[id])return;
+  let s=S.sel[id]||[];
+  if(S.mode==='exam'||q.multi){s=s.includes(k)?s.filter(x=>x!==k):s.concat(k);}else{s=[k];}
+  S.sel[id]=s.sort();renderQ();
+}
+function validate(){
+  const q=S.list[S.i];const s=S.sel[q.id]||[];
+  if(!s.length){alert('Choisis au moins une réponse.');return;}
+  S.valid[q.id]=true;record(q,exact(s,q));renderQ();
+}
+function flashRes(ok){const q=S.list[S.i];record(q,ok);S.valid[q.id]=ok;S.reveal=false;
+  if(S.i<S.list.length-1){S.i++;renderQ();}else endLearn();}
+function endLearn(){
+  const tot=S.list.length;let ok=0;S.list.forEach(q=>{if(S.mode==='flash'?S.valid[q.id]===true:exact(S.sel[q.id]||[],q))ok++;});
+  $('#app').innerHTML=head(true)+`<div class="card" style="text-align:center"><h1>Bilan</h1><div class="score">${ok} / ${tot}</div><p class="small">${Math.round(100*ok/tot)} % de réussite sur cette série.</p><button class="pri" style="width:100%" onclick="home()">Retour à l'accueil</button></div>`;
+}
+function confirmFinish(){
+  const un=S.list.filter(q=>!(S.sel[q.id]||[]).length).length;
+  if(confirm(un?`${un} question(s) sans réponse. Terminer l'examen ?`:'Terminer et voir les résultats ?'))finishExam();
+}
+function finishExam(){
+  if(!S||S.done)return;S.done=true;stopTimer();
+  let ok=0;S.list.forEach(q=>{const g=exact(S.sel[q.id]||[],q);if(g)ok++;record(q,g);});
+  const pct=Math.round(100*ok/S.list.length);
+  store.exams.push({date:Date.now(),eb:S.eb||0,ok,tot:S.list.length,pct,sec:Math.round((Date.now()-S.start)/1000)});save();
+  S.mode='review';S.i=0;resultView(ok,pct);
+}
+function resultView(ok,pct){
+  const pass=pct>=75;
+  const by={};S.list.forEach(q=>{const g=exact(S.sel[q.id]||[],q);(by[q.themeLabel]=by[q.themeLabel]||[0,0]);by[q.themeLabel][1]++;if(g)by[q.themeLabel][0]++;});
+  $('#app').innerHTML=head(true)+`<div class="card" style="text-align:center"><h1>Résultat de l'examen blanc</h1><div class="score ${pass?'pass':'fail'}">${pct} %</div><p>${ok} bonne(s) réponse(s) sur ${S.list.length} · seuil de réussite : 75 % (soit ${Math.ceil(.75*S.list.length)} sur ${S.list.length})</p><p class="${pass?'pass':'fail'}"><b>${pass?'Réussi':'Échoué'}</b></p></div>
+  <div class="card"><table>${Object.entries(by).map(([t,[a,b]])=>`<tr><td>${esc(t)}</td><td>${a} / ${b}</td></tr>`).join('')}</table></div>
+  <h2>Correction détaillée</h2>`+S.list.map((q,k)=>{S.sel[q.id]=S.sel[q.id]||[];return `<div class="card"><b>Question ${k+1}</b>${qHtml(q,k,true)}${fbHtml(q)}</div>`;}).join('')+
+  `<button class="pri" style="width:100%" onclick="home()">Retour à l'accueil</button>`;
+  window.scrollTo(0,0);
+}
+function stats_view(){
+  const rows=themes().map(([k,l])=>{const qs=BANK.filter(q=>q.theme===k);let s=0,o=0,m=0;qs.forEach(q=>{const p=store.prog[q.id];if(p){s+=p.seen;o+=p.ok;if(p.box>=4)m++;}});
+    const pc=s?Math.round(100*o/s):0;return `<tr><td>${esc(l)}</td><td>${qs.length}</td><td>${s?pc+' %':'–'}</td><td>${m}</td></tr>`;}).join('');
+  const ex=store.exams.slice().reverse().map(e=>`<tr><td>${new Date(e.date).toLocaleDateString('fr-FR')}</td><td>${e.ok} / ${e.tot}</td><td class="${e.pct>=75?'pass':'fail'}">${e.pct} %</td><td>${Math.floor(e.sec/60)} min</td></tr>`).join('')||'<tr><td colspan="4" class="small">Aucun examen blanc pour l\'instant.</td></tr>';
+  $('#app').innerHTML=head(true)+`<h1>Progression</h1><div class="card"><table><tr><th>Thème</th><th>Q.</th><th>Réussite</th><th>Maîtrisées</th></tr>${rows}</table></div>
+  <h2>Examens blancs</h2><div class="card"><table><tr><th>Date</th><th>Score</th><th>%</th><th>Durée</th></tr>${ex}</table></div>
+  <h2>Sauvegarde de la progression</h2><div class="card"><p class="small">Ta progression est enregistrée sur cet appareil. Pour la déplacer vers un autre appareil : exporte puis importe le fichier.</p><div class="row"><button onclick="exportP()">Exporter</button><button onclick="document.getElementById('imp').click()">Importer</button><button onclick="if(confirm('Effacer toute la progression ?')){store={prog:{},exams:[],fav:{}};save();stats_view();}">Réinitialiser</button></div><input id="imp" type="file" accept="application/json" hidden onchange="importP(this.files[0])"></div>`;
+}
+function exportP(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(store)],{type:'application/json'}));a.download='fifa-agent-academy-progression.json';a.click();}
+function importP(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.prog)throw 0;store=Object.assign({prog:{},exams:[],fav:{}},d);save();stats_view();}catch(e){alert('Fichier invalide.');}};r.readAsText(f);}
+// ---------- démarrage ----------
+async function boot(){
+  if(typeof INLINE_BANK!=='undefined'){BANK=INLINE_BANK;}
+  else{try{BANK=await (await fetch('questions.json')).json();}catch(e){$('#app').innerHTML='<div class="card">Impossible de charger les questions.</div>';return;}}
+  home();
+  if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+}
+boot();
+</script>
+</body>
+</html>
